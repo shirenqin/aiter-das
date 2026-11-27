@@ -300,6 +300,33 @@ def moe_c_moe_gemm_marlin_wfp4a8_channelwise(
     pass
 
 @compile_ops("module_moe_c_wfp4a8_kernel")
+def moe_c_wfp4a8_channelwise_decode_fused(
+    hidden_states: torch.Tensor,
+    w1: torch.Tensor,
+    w2: torch.Tensor,
+    w1_scale: torch.Tensor,
+    w2_scale: torch.Tensor,
+    topk_weights: torch.Tensor,
+    sorted_token_ids: torch.Tensor,
+    expert_ids: torch.Tensor,
+    num_tokens_post_pad: torch.Tensor,
+    inter1: torch.Tensor,
+    q_a1: torch.Tensor,
+    a1_scale: torch.Tensor,
+    q_inter2: torch.Tensor,
+    a2_scale: torch.Tensor,
+    out_cache3: torch.Tensor,
+    top_k: int,
+    mode1: int,
+    mode2: int,
+    beta1: float,
+    beta2: float,
+) -> torch.Tensor:
+    """Fused WFP4A8 channelwise decode pipeline: quant1 -> GEMM1 -> situ_glu+quant2 -> GEMM2."""
+
+    pass
+
+@compile_ops("module_moe_c_wfp4a8_kernel")
 def moe_c_moe_gemm_marlin_wfp4a8_groupwise(
     input: torch.Tensor,
     b_qweight : torch.Tensor,

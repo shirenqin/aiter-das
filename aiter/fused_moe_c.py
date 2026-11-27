@@ -4402,6 +4402,73 @@ def fused_experts_impl_marlin(hidden_states: torch.Tensor,
                                                                                     expert_mask=None,
                                                                                 )
 
+        use_wfp4a8_decode_fused = (
+            use_fp4_w4a8
+            and block_shape is None
+            and activation == "situ"
+            and not fuse_silu
+            and curr_a1_scale is None
+            and curr_a2_scale is None
+            and tokens_in_chunk < 1024
+            and os.getenv("MOE_WFP4A8_DECODE_FUSED", "1") != "0"
+            and hasattr(aiter, "moe_c_wfp4a8_channelwise_decode_fused")
+        )
+        if use_wfp4a8_decode_fused:
+            if config2 is None:
+                config2 = get_config_func(
+                    tokens_in_chunk, is_bottom=True, use_moe_wna16_cuda=use_moe_wna16_cuda
+                )
+            q_a1 = torch.empty_like(curr_hidden_states, dtype=torch.float8_e4m3fn)
+            a1_scale_buf = torch.empty(
+                (curr_hidden_states.shape[0], 1),
+                device=curr_hidden_states.device,
+                dtype=torch.float32,
+            )
+            q_inter2 = torch.empty(
+                (tokens_in_chunk * top_k_num, N // 2),
+                device=curr_hidden_states.device,
+                dtype=torch.float8_e4m3fn,
+            )
+            a2_scale_buf = torch.empty(
+                (tokens_in_chunk * top_k_num, 1),
+                device=curr_hidden_states.device,
+                dtype=torch.float32,
+            )
+            aiter.moe_c_wfp4a8_channelwise_decode_fused(
+                curr_hidden_states,
+                w1,
+                w2,
+                w1_scale,
+                w2_scale,
+                curr_topk_weights,
+                sorted_token_ids,
+                expert_ids,
+                num_tokens_post_padded,
+                intermediate_cache1,
+                q_a1,
+                a1_scale_buf,
+                q_inter2,
+                a2_scale_buf,
+                intermediate_cache3,
+                top_k_num,
+                int(config["MODE"]),
+                int(config2["MODE"]),
+                4.0,
+                25.0,
+            )
+            if top_k_num == 1:
+                moe_out = intermediate_cache3[:, 0, :out_hidden_states.shape[1]]
+                out_hidden_states[begin_chunk_idx:end_chunk_idx].copy_(moe_out)
+                if routed_scaling_factor != 1.0:
+                    out_hidden_states[begin_chunk_idx:end_chunk_idx].mul_(routed_scaling_factor)
+            else:
+                triton_moe_sum(
+                    intermediate_cache3.view(*intermediate_cache3.shape),
+                    out_hidden_states[begin_chunk_idx:end_chunk_idx],
+                    routed_scaling_factor,
+                )
+            continue
+
         invoke_fused_moe_kernel_marlin(curr_hidden_states,
                                 w1,
                                 intermediate_cache2 if fuse_silu else intermediate_cache1,

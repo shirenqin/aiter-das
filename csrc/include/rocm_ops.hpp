@@ -267,6 +267,28 @@ namespace py = pybind11;
             py::arg("mode"),                                                           \
             py::arg("delta"),                                                          \
             py::arg("size_m"));                                                        \
+      m.def("moe_c_wfp4a8_channelwise_decode_fused",                                   \
+            &moe_c_wfp4a8_channelwise_decode_fused,                                    \
+            py::arg("hidden_states"),                                                  \
+            py::arg("w1"),                                                             \
+            py::arg("w2"),                                                             \
+            py::arg("w1_scale"),                                                       \
+            py::arg("w2_scale"),                                                       \
+            py::arg("topk_weights"),                                                   \
+            py::arg("sorted_token_ids"),                                               \
+            py::arg("expert_ids"),                                                     \
+            py::arg("num_tokens_post_pad"),                                            \
+            py::arg("inter1"),                                                         \
+            py::arg("q_a1"),                                                           \
+            py::arg("a1_scale"),                                                       \
+            py::arg("q_inter2"),                                                       \
+            py::arg("a2_scale"),                                                       \
+            py::arg("out_cache3"),                                                     \
+            py::arg("top_k"),                                                          \
+            py::arg("mode1"),                                                          \
+            py::arg("mode2"),                                                          \
+            py::arg("beta1"),                                                          \
+            py::arg("beta2"));                                                         \
       m.def("moe_c_moe_gemm_marlin_wfp4a8_groupwise",                                  \
             &moe_c_moe_gemm_marlin_wfp4a8_groupwise,                                    \
             py::arg("input"),                                                          \
