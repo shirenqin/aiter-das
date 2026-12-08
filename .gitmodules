@@ -5,7 +5,7 @@
 
 [submodule "3rdparty/moe_c"]
 	path = 3rdparty/moe_c
-	url = ../Moe.git
+	url = https://github.com/HYGON-AI/Moe.git
 	branch = main
 
     
